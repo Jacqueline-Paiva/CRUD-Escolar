@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unidade Educacional – CRUD + Login</title>
+  <style>
+    :root{--gap:12px}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Arial,sans-serif;margin:0;background:#0f172a;color:#e5e7eb}
+    header{padding:16px 20px;background:#111827;position:sticky;top:0;z-index:2;border-bottom:1px solid #1f2937}
+    h1{margin:0;font-size:20px}
+    main{max-width:980px;margin:0 auto;padding:20px}
+    .grid{display:grid;gap:var(--gap)}
+    .row{display:flex;gap:var(--gap);flex-wrap:wrap}
+    .card{background:#111827;border:1px solid #1f2937;border-radius:14px;padding:16px}
+    .actions .btn{flex:1 1 180px}
+    .btn{padding:10px 14px;border:none;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer}
+    .btn.secondary{background:#374151}
+    .btn.danger{background:#b91c1c}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+    label{display:block;margin:8px 0 6px}
+    input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e5e7eb}
+    .hidden{display:none}
+    .tabs{display:flex;gap:8px;margin-bottom:8px}
+    .tab{padding:8px 12px;border-radius:999px;border:1px solid #334155;cursor:pointer}
+    .tab.active{background:#2563eb;border-color:#2563eb}
+    .msg{padding:10px 12px;border-radius:10px;background:#022c22;border:1px solid #065f46;color:#a7f3d0;margin-top:10px}
+    .msg.err{background:#2c0202;border-color:#7f1d1d;color:#fecaca}
+    table{width:100%;border-collapse:collapse;background:#0b1220;border-radius:14px;overflow:hidden}
+    th,td{padding:10px;border-bottom:1px solid #1f2937;text-align:left}
+    th{background:#111827}
+    .muted{opacity:.8;font-size:.9em}
+    footer{margin-top:24px;padding:16px;color:#9ca3af;text-align:center}
+    .small{font-size:.9em}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Unidade Educacional — Funcionários & Alunos</h1>
+  </header>
+  <main>
+    <!-- TELA INICIAL -->
+    <section id="home" class="grid">
+      <div class="card">
+        <h2>Início</h2>
+        <p class="muted">Escolha uma ação:</p>
+        <div class="row actions">
+          <button class="btn" onclick="nav('cadastro_escolha')">Cadastrar</button>
+          <button class="btn" onclick="nav('alterar_login')">Alterar</button>
+          <button class="btn" onclick="nav('exibir')">Exibir</button>
+          <button class="btn" onclick="nav('excluir')">Excluir</button>
+          <button class="btn" onclick="nav('login')">Fazer login</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOGIN -->
+    <section id="login" class="card hidden">
+      <h2>Login</h2>
+      <div class="row">
+        <div class="tab active" data-role="func" onclick="swapLoginRole('func')">Funcionário</div>
+        <div class="tab" data-role="aluno" onclick="swapLoginRole('aluno')">Aluno</div>
+      </div>
+      <form id="formLogin" onsubmit="handleLogin(event)">
+        <div id="loginCampos">
+          <label for="loginUsuario">Usuário</label>
+          <input id="loginUsuario" required>
+          <label for="loginSenha">Senha</label>
+          <input id="loginSenha" type="password" required>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" type="submit">Logar</button>
+          <button class="btn secondary" type="button" onclick="nav('cadastro_escolha')">Não tenho cadastro</button>
+        </div>
+      </form>
+      <div id="loginMsg" class="msg hidden"></div>
+    </section>
+
+    <!-- ESCOLHA DE CADASTRO -->
+    <section id="cadastro_escolha" class="card hidden">
+      <h2>Cadastrar novo usuário</h2>
+      <div class="row">
+        <button class="btn" onclick="nav('cad_func')">Cadastrar Funcionário</button>
+        <button class="btn" onclick="nav('cad_aluno_tipo')">Cadastrar Aluno</button>
+        <button class="btn secondary" onclick="nav('home')">Voltar</button>
+      </div>
+    </section>
+
+    <!-- CAD FUNCIONÁRIO -->
+    <section id="cad_func" class="card hidden">
+      <h2>Cadastro de Funcionário</h2>
+      <form id="formFunc" onsubmit="salvarFuncionario(event)">
+        <label>CPF</label>
+        <input id="fCpf" required pattern="\d{11}" title="11 dígitos, somente números" />
+        <label>Nome</label>
+        <input id="fNome" required />
+        <label>Usuário</label>
+        <input id="fUsuario" required />
+        <label>Senha</label>
+        <input id="fSenha" type="password" required />
+        <div class="row" style="margin-top:12px">
+          <button class="btn" type="submit">Cadastrar</button>
+          <button class="btn secondary" type="button" onclick="nav('home')">Cancelar</button>
+        </div>
+      </form>
+      <div id="msgFunc" class="msg hidden"></div>
+    </section>
+
+    <!-- CAD ALUNO: ESCOLHA MÉDIO/SUPERIOR -->
+    <section id="cad_aluno_tipo" class="card hidden">
+      <h2>Cadastrar Aluno</h2>
+      <p class="small muted">Escolha o nível de ensino:</p>
+      <div class="row">
+        <button class="btn" onclick="nav('cad_aluno_medio')">Ensino Médio</button>
+        <button class="btn" onclick="nav('cad_aluno_superior')">Ensino Superior</button>
+        <button class="btn secondary" onclick="nav('home')">Voltar</button>
+      </div>
+    </section>
+
+    <!-- CAD ALUNO MÉDIO -->
+    <section id="cad_aluno_medio" class="card hidden">
+      <h2>Cadastro — Aluno do Ensino Médio</h2>
+      <form id="formAlunoMedio" onsubmit="salvarAluno(event,'medio')">
+        <label>ID</label>
+        <input id="amId" required />
+        <label>Nome</label>
+        <input id="amNome" required />
+        <label>Usuário (para login)</label>
+        <input id="amUsuario" required />
+        <label>Senha (para login)</label>
+        <input id="amSenha" type="password" required />
+        <label>Tipo de ensino</label>
+        <select id="amTipo" disabled>
+          <option value="medio" selected>Ensino Médio</option>
+        </select>
+        <div class="row">
+          <div style="flex:1">
+            <label>Nota 1º bimestre</label>
+            <input id="amN1" type="number" min="0" max="10" step="0.01" required />
+          </div>
+          <div style="flex:1">
+            <label>Nota 2º bimestre</label>
+            <input id="amN2" type="number" min="0" max="10" step="0.01" required />
+          </div>
+          <div style="flex:1">
+            <label>Nota 3º bimestre</label>
+            <input id="amN3" type="number" min="0" max="10" step="0.01" required />
+          </div>
+          <div style="flex:1">
+            <label>Nota 4º bimestre</label>
+            <input id="amN4" type="number" min="0" max="10" step="0.01" required />
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" type="submit">Cadastrar</button>
+          <button class="btn secondary" type="button" onclick="nav('home')">Cancelar</button>
+        </div>
+      </form>
+      <div id="msgAm" class="msg hidden"></div>
+    </section>
+
+    <!-- CAD ALUNO SUPERIOR -->
+    <section id="cad_aluno_superior" class="card hidden">
+      <h2>Cadastro — Aluno do Ensino Superior</h2>
+      <form id="formAlunoSuperior" onsubmit="salvarAluno(event,'superior')">
+        <label>ID</label>
+        <input id="asId" required />
+        <label>Nome</label>
+        <input id="asNome" required />
+        <label>Usuário (para login)</label>
+        <input id="asUsuario" required />
+        <label>Senha (para login)</label>
+        <input id="asSenha" type="password" required />
+        <label>Tipo de ensino</label>
+        <select id="asTipo" disabled>
+          <option value="superior" selected>Ensino Superior</option>
+        </select>
+        <div class="row">
+          <div style="flex:1">
+            <label>Nota 1º semestre</label>
+            <input id="asS1" type="number" min="0" max="10" step="0.01" required />
+          </div>
+          <div style="flex:1">
+            <label>Nota 2º semestre</label>
+            <input id="asS2" type="number" min="0" max="10" step="0.01" required />
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" type="submit">Cadastrar</button>
+          <button class="btn secondary" type="button" onclick="nav('home')">Cancelar</button>
+        </div>
+      </form>
+      <div id="msgAs" class="msg hidden"></div>
+    </section>
+
+    <!-- ALTERAR (FLUXO COMEÇA PELO LOGIN) -->
+    <section id="alterar_login" class="card hidden">
+      <h2>Alterar Cadastro — Faça login</h2>
+      <div class="row">
+        <div class="tab active" data-role="func" onclick="swapLoginRole('func',true)">Funcionário</div>
+        <div class="tab" data-role="aluno" onclick="swapLoginRole('aluno',true)">Aluno</div>
+      </div>
+      <form id="formAlterarLogin" onsubmit="handleAlterarLogin(event)">
+        <label>Usuário</label>
+        <input id="altUsuario" required>
+        <label>Senha</label>
+        <input id="altSenha" type="password" required>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" type="submit">Entrar</button>
+          <button class="btn secondary" type="button" onclick="nav('home')">Cancelar</button>
+        </div>
+      </form>
+      <div id="altMsg" class="msg hidden"></div>
+    </section>
+
+    <!-- FORM ALTERAR FUNC -->
+    <section id="alterar_func" class="card hidden">
+      <h2>Alterar Funcionário</h2>
+      <form id="formAltFunc" onsubmit="salvarAlteracaoFuncionario(event)">
+        <label>CPF</label>
+        <input id="afCpf" required pattern="\d{11}">
+        <label>Nome</label>
+        <input id="afNome" required>
+        <label>Usuário</label>
+        <input id="afUsuario" required>
+        <label>Senha</label>
+        <input id="afSenha" type="password" required>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" type="submit">Alterar</button>
+        </div>
+      </form>
+      <div id="altFuncMsg" class="msg hidden"></div>
+    </section>
+
+    <!-- FORM ALTERAR ALUNO -->
+    <section id="alterar_aluno" class="card hidden">
+      <h2>Alterar Aluno</h2>
+      <form id="formAltAluno" onsubmit="salvarAlteracaoAluno(event)">
+        <input id="aaId" hidden>
+        <label>Nome</label>
+        <input id="aaNome" required>
+        <label>Tipo de ensino</label>
+        <select id="aaTipo" disabled>
+          <option value="medio">Ensino Médio</option>
+          <option value="superior">Ensino Superior</option>
+        </select>
+        <label>Usuário (login)</label>
+        <input id="aaUsuario" required>
+        <label>Senha (login)</label>
+        <input id="aaSenha" type="password" required>
+        <div id="aaNotasMedio" class="row hidden">
+          <div style="flex:1"><label>Nota 1º bimestre</label><input id="aaN1" type="number" min="0" max="10" step="0.01"></div>
+          <div style="flex:1"><label>Nota 2º bimestre</label><input id="aaN2" type="number" min="0" max="10" step="0.01"></div>
+          <div style="flex:1"><label>Nota 3º bimestre</label><input id="aaN3" type="number" min="0" max="10" step="0.01"></div>
+          <div style="flex:1"><label>Nota 4º bimestre</label><input id="aaN4" type="number" min="0" max="10" step="0.01"></div>
+        </div>
+        <div id="aaNotasSup" class="row hidden">
+          <div style="flex:1"><label>Nota 1º semestre</label><input id="aaS1" type="number" min="0" max="10" step="0.01"></div>
+          <div style="flex:1"><label>Nota 2º semestre</label><input id="aaS2" type="number" min="0" max="10" step="0.01"></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" type="submit">Alterar</button>
+        </div>
+      </form>
+      <div id="altAlunoMsg" class="msg hidden"></div>
+    </section>
+
+    <!-- EXIBIR -->
+    <section id="exibir" class="card hidden">
+      <h2>Exibir Registros</h2>
+      <div class="tabs">
+        <div class="tab active" data-lista="func" onclick="swapLista('func')">Funcionários</div>
+        <div class="tab" data-lista="alunos" onclick="swapLista('alunos')">Alunos</div>
+      </div>
+      <div id="listaFunc"></div>
+      <div id="listaAlunos" class="hidden"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn secondary" onclick="nav('home')">Voltar</button>
+      </div>
+    </section>
+
+    <!-- EXCLUIR -->
+    <section id="excluir" class="card hidden">
+      <h2>Excluir Registro</h2>
+      <div class="tabs">
+        <div class="tab active" data-ex="func" onclick="swapExcluir('func')">Funcionário (por CPF)</div>
+        <div class="tab" data-ex="aluno" onclick="swapExcluir('aluno')">Aluno (por ID)</div>
+      </div>
+      <form id="formDelFunc" onsubmit="excluirRegistro(event,'func')">
+        <label>CPF</label>
+        <input id="delCpf" required pattern="\d{11}">
+        <button class="btn danger" type="submit" style="margin-top:12px">Excluir Funcionário</button>
+      </form>
+      <form id="formDelAluno" class="hidden" onsubmit="excluirRegistro(event,'aluno')">
+        <label>ID</label>
+        <input id="delId" required>
+        <button class="btn danger" type="submit" style="margin-top:12px">Excluir Aluno</button>
+      </form>
+      <div id="delMsg" class="msg hidden"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn secondary" onclick="nav('home')">Voltar</button>
+      </div>
+    </section>
+
+    <footer class="small">Dados salvos em <strong>localStorage</strong> para uso no OneCompiler. — Jac & Hugo</footer>
+  </main>
+
+  <script>
+    // Util: persistência simples
+    const DB = {
+      get(key, fallback){
+        try{ return JSON.parse(localStorage.getItem(key)) ?? fallback }catch{ return fallback }
+      },
+      set(key, val){ localStorage.setItem(key, JSON.stringify(val)) }
+    }
+    function nav(id){
+      document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'))
+      document.getElementById(id)?.classList.remove('hidden')
+      if(id==='exibir') renderListas()
+      if(id==='login'){ resetLoginTabs() }
+      if(id==='alterar_login'){ resetAlterarTabs() }
+    }
+
+    // --- LOGIN ---
+    let loginRole = 'func' // 'func' | 'aluno'
+    function resetLoginTabs(){
+      document.querySelectorAll('#login .tab').forEach((t,i)=>t.classList.toggle('active', i===0))
+      loginRole='func'; document.getElementById('loginMsg').classList.add('hidden')
+      document.getElementById('formLogin').reset()
+    }
+    function swapLoginRole(role, alterar){
+      const root = alterar? document.getElementById('alterar_login'): document.getElementById('login')
+      root.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.role===role))
+      loginRole = role
+    }
+    function handleLogin(e){
+      e.preventDefault()
+      const u = document.getElementById('loginUsuario').value.trim()
+      const s = document.getElementById('loginSenha').value
+      let ok=false
+      if(loginRole==='func'){
+        const funcs = DB.get('funcionarios',[])
+        ok = funcs.some(f=>f.usuario===u && f.senha===s)
+      } else {
+        const alunos = DB.get('alunos',[])
+        ok = alunos.some(a=>a.usuario===u && a.senha===s)
+      }
+      const m = document.getElementById('loginMsg')
+      if(ok){ m.textContent='Login realizado com sucesso.'; m.className='msg'; }
+      else { m.textContent='Usuário ou senha inválidos.'; m.className='msg err'; }
+      m.classList.remove('hidden')
+    }
+
+    // --- CAD FUNC ---
+    function salvarFuncionario(e){
+      e.preventDefault()
+      const funcs = DB.get('funcionarios',[])
+      const novo = { cpf:fCpf.value.trim(), nome:fNome.value.trim(), usuario:fUsuario.value.trim(), senha:fSenha.value }
+      if(funcs.some(f=>f.cpf===novo.cpf)){
+        showMsg('msgFunc','usuário já cadastrado',true); return
+      }
+      funcs.push(novo); DB.set('funcionarios',funcs)
+      showMsg('msgFunc','usuário cadastrado com sucesso')
+      e.target.reset()
+    }
+
+    // --- CAD ALUNO ---
+    function salvarAluno(e,tipo){
+      e.preventDefault()
+      const alunos = DB.get('alunos',[])
+      let novo
+      if(tipo==='medio'){
+        novo = { id:amId.value.trim(), nome:amNome.value.trim(), tipo:'medio', usuario:amUsuario.value.trim(), senha:amSenha.value, notas:[+amN1.value,+amN2.value,+amN3.value,+amN4.value] }
+      } else {
+        novo = { id:asId.value.trim(), nome:asNome.value.trim(), tipo:'superior', usuario:asUsuario.value.trim(), senha:asSenha.value, notas:[+asS1.value,+asS2.value] }
+      }
+      if(alunos.some(a=>a.id===novo.id)){
+        showMsg(tipo==='medio'?'msgAm':'msgAs','aluno já cadastrado',true); return
+      }
+      alunos.push(novo); DB.set('alunos',alunos)
+      showMsg(tipo==='medio'?'msgAm':'msgAs','aluno cadastrado com sucesso')
+      e.target.reset()
+    }
+
+    // --- ALTERAR: login e carregar formulários ---
+    let alterContext = { role:null, idx:-1 }
+    function resetAlterarTabs(){
+      document.querySelectorAll('#alterar_login .tab').forEach((t,i)=>t.classList.toggle('active', i===0))
+      alterContext={role:'func', idx:-1}
+      document.getElementById('formAlterarLogin').reset()
+      document.getElementById('altMsg').classList.add('hidden')
+    }
+    function handleAlterarLogin(e){
+      e.preventDefault()
+      const role = document.querySelector('#alterar_login .tab.active').dataset.role
+      const u = document.getElementById('altUsuario').value.trim()
+      const s = document.getElementById('altSenha').value
+      if(role==='func'){
+        const funcs = DB.get('funcionarios',[])
+        const idx = funcs.findIndex(f=>f.usuario===u && f.senha===s)
+        if(idx>-1){ alterContext={role:'func',idx}; preencherAltFunc(funcs[idx]); nav('alterar_func'); return }
+      } else {
+        const alunos = DB.get('alunos',[])
+        const idx = alunos.findIndex(a=>a.usuario===u && a.senha===s)
+        if(idx>-1){ alterContext={role:'aluno',idx}; preencherAltAluno(alunos[idx]); nav('alterar_aluno'); return }
+      }
+      const m = document.getElementById('altMsg')
+      m.textContent='Usuário ou senha inválidos.'; m.className='msg err'; m.classList.remove('hidden')
+    }
+    function preencherAltFunc(f){ afCpf.value=f.cpf; afNome.value=f.nome; afUsuario.value=f.usuario; afSenha.value=f.senha }
+    function salvarAlteracaoFuncionario(e){
+      e.preventDefault()
+      const funcs = DB.get('funcionarios',[])
+      const curr = funcs[alterContext.idx]
+      const novoCpf = afCpf.value.trim()
+      if(novoCpf!==curr.cpf && funcs.some(f=>f.cpf===novoCpf)){
+        showMsg('altFuncMsg','CPF já cadastrado para outro funcionário.',true);return
+      }
+      funcs[alterContext.idx] = { cpf:novoCpf, nome:afNome.value.trim(), usuario:afUsuario.value.trim(), senha:afSenha.value }
+      DB.set('funcionarios',funcs)
+      showMsg('altFuncMsg','Funcionario Alterado com Sucesso')
+    }
+    function preencherAltAluno(a){
+      aaId.value=a.id; aaNome.value=a.nome; aaTipo.value=a.tipo; aaUsuario.value=a.usuario; aaSenha.value=a.senha
+      if(a.tipo==='medio'){
+        document.getElementById('aaNotasMedio').classList.remove('hidden')
+        document.getElementById('aaNotasSup').classList.add('hidden')
+        ;[aaN1.value,aaN2.value,aaN3.value,aaN4.value] = a.notas
+      } else {
+        document.getElementById('aaNotasMedio').classList.add('hidden')
+        document.getElementById('aaNotasSup').classList.remove('hidden')
+        ;[aaS1.value,aaS2.value] = a.notas
+      }
+    }
+    function salvarAlteracaoAluno(e){
+      e.preventDefault()
+      const alunos = DB.get('alunos',[])
+      const a = alunos[alterContext.idx]
+      a.nome = aaNome.value.trim()
+      a.usuario = aaUsuario.value.trim()
+      a.senha = aaSenha.value
+      if(a.tipo==='medio'){
+        a.notas = [+aaN1.value,+aaN2.value,+aaN3.value,+aaN4.value]
+      } else {
+        a.notas = [+aaS1.value,+aaS2.value]
+      }
+      alunos[alterContext.idx]=a; DB.set('alunos',alunos)
+      const msg=`aluno alterado — ID: ${a.id}, Nome: ${a.nome}, Tipo: ${a.tipo==='medio'?'Ensino Médio':'Ensino Superior'}`
+      const el = document.getElementById('altAlunoMsg'); el.textContent=msg; el.className='msg'; el.classList.remove('hidden')
+    }
+
+    // --- EXIBIR LISTAS ---
+    function swapLista(which){
+      document.querySelectorAll('#exibir .tab').forEach(t=>t.classList.toggle('active', t.dataset.lista===which))
+      document.getElementById('listaFunc').classList.toggle('hidden', which!=='func')
+      document.getElementById('listaAlunos').classList.toggle('hidden', which!=='alunos')
+    }
+    function renderListas(){
+      const funcs = DB.get('funcionarios',[])
+      const alunos = DB.get('alunos',[])
+      const lf = document.getElementById('listaFunc')
+      const la = document.getElementById('listaAlunos')
+      lf.innerHTML = tableHTML(['CPF','Nome','Usuário'], funcs.map(f=>[f.cpf,f.nome,f.usuario]))
+      la.innerHTML = tableHTML(['ID','Nome','Tipo','Usuário','Notas'], alunos.map(a=>[a.id,a.nome,a.tipo,a.usuario, a.notas.join(', ')]))
+    }
+    function tableHTML(headers, rows){
+      if(rows.length===0) return '<p class="muted">Sem registros.</p>'
+      const th = '<tr>'+headers.map(h=>`<th>${h}</th>`).join('')+'</tr>'
+      const trs = rows.map(r=>'<tr>'+r.map(c=>`<td>${escapeHtml(String(c))}</td>`).join('')+'</tr>').join('')
+      return `<table>${th}${trs}</table>`
+    }
+
+    // --- EXCLUIR ---
+    function swapExcluir(which){
+      document.querySelectorAll('#excluir .tab').forEach(t=>t.classList.toggle('active', t.dataset.ex===which))
+      document.getElementById('formDelFunc').classList.toggle('hidden', which!=='func')
+      document.getElementById('formDelAluno').classList.toggle('hidden', which!=='aluno')
+      document.getElementById('delMsg').classList.add('hidden')
+    }
+    function excluirRegistro(e, who){
+      e.preventDefault()
+      if(who==='func'){
+        const cpf = document.getElementById('delCpf').value.trim()
+        let funcs = DB.get('funcionarios',[])
+        const before = funcs.length
+        funcs = funcs.filter(f=>f.cpf!==cpf)
+        DB.set('funcionarios',funcs)
+        showMsg('delMsg', before!==funcs.length? 'Funcionário excluído.': 'CPF não localizado.', before===funcs.length)
+        e.target.reset()
+      } else {
+        const id = document.getElementById('delId').value.trim()
+        let alunos = DB.get('alunos',[])
+        const before = alunos.length
+        alunos = alunos.filter(a=>a.id!==id)
+        DB.set('alunos',alunos)
+        showMsg('delMsg', before!==alunos.length? 'Aluno excluído.': 'ID não localizado.', before===alunos.length)
+        e.target.reset()
+      }
+    }
+
+    // --- UTIL UI ---
+    function showMsg(id, text, isErr=false){
+      const el = document.getElementById(id)
+      el.textContent = text
+      el.className = 'msg' + (isErr?' err':'')
+      el.classList.remove('hidden')
+    }
+    function escapeHtml(str){
+      const p=document.createElement('p'); p.textContent=str; return p.innerHTML
+    }
+
+    // Inicial
+    nav('home')
+  </script>
+</body>
+</html>
